@@ -1,0 +1,22 @@
+{
+  "name": "yolo-detection-interface",
+  "version": "1.0.0",
+  "description": "Web interface for YOLO object detection with custom 3-class model",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "yolo",
+    "object-detection",
+    "onnx",
+    "machine-learning",
+    "web-interface"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

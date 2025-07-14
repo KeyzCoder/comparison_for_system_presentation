@@ -1,0 +1,22 @@
+description: Ultralytics YOLOv8 model trained on /content/drive/.shortcut-targets-by-id/1eWkI-t5mpH4IeFPwh5rrqA79EsP5AbTp/ultralytics2enhanced/Rice_DIsease-2/data.yaml
+author: Ultralytics
+date: '2025-07-13T01:33:20.967215'
+version: 8.3.152
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 32
+task: detect
+batch: 1
+imgsz:
+- 640
+- 640
+names:
+  0: Bacterial_Leaf_Blight
+  1: Leaf_Blast
+  2: Tungro
+args:
+  batch: 1
+  half: false
+  int8: false
+  nms: false
+channels: 3

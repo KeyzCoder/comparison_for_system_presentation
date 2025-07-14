@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RiceAI - Advanced Disease Detection System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <span class="logo-icon">🌾</span>
+                <span class="logo-text">RiceAI</span>
+            </div>
+            <div class="nav-menu">
+                <a href="#home" class="nav-link">Home</a>
+                <a href="#about" class="nav-link">About</a>
+                <a href="#detection" class="nav-link">Detection</a>
+                <a href="#resultsSection" class="nav-link">Results</a>
+            </div>
+            <button id="quickStartBtn" class="cta-button">
+                Start Detection
+                <span class="button-arrow">→</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero-section">
+        <div class="hero-container">
+            <div class="hero-content">
+                <div class="hero-badge">
+                    <span class="badge-text">AI-Powered • Accurate • Fast</span>
+                </div>
+                <h1 class="hero-title">
+                    Advanced Rice Disease 
+                    <span class="gradient-text">Detection System</span>
+                </h1>
+                <p class="hero-description">
+                    Harness the power of artificial intelligence to detect and identify rice plant diseases with unprecedented accuracy. Get instant results and comprehensive treatment recommendations.
+                </p>
+                <div class="hero-buttons">
+                    <button class="primary-button" onclick="document.getElementById('detection').scrollIntoView({behavior: 'smooth'})">
+                        Start Detection
+                        <span class="button-icon">🚀</span>
+                    </button>
+                    <button class="secondary-button" onclick="document.getElementById('about').scrollIntoView({behavior: 'smooth'})">
+                        Learn More
+                        <span class="button-arrow">↓</span>
+                    </button>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="floating-card card-1">
+                    <div class="card-icon">🦠</div>
+                    <div class="card-content">
+                        <h4>Bacterial Leaf Blight</h4>
+                        <p>95.8% Accuracy</p>
+                    </div>
+                </div>
+                <div class="floating-card card-2">
+                    <div class="card-icon">🍄</div>
+                    <div class="card-content">
+                        <h4>Leaf Blast</h4>
+                        <p>97.2% Accuracy</p>
+                    </div>
+                </div>
+                <div class="floating-card card-3">
+                    <div class="card-icon">🦟</div>
+                    <div class="card-content">
+                        <h4>Tungro Virus</h4>
+                        <p>94.6% Accuracy</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="about-section">
+        <div class="about-container">
+            <div class="section-header">
+                <div class="section-badge">About Our Technology</div>
+                <h2 class="section-title">Powered by Advanced AI</h2>
+                <p class="section-description">
+                    Our system uses state-of-the-art YOLOv8 enhanced neural networks to provide real-time, accurate disease detection for rice plants.
+                </p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🎯</div>
+                    <h3>High Accuracy</h3>
+                    <p>96%+ accuracy rate across all disease types with advanced deep learning algorithms.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <h3>Real-time Processing</h3>
+                    <p>Get instant results within seconds using optimized ONNX runtime technology.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🔬</div>
+                    <h3>Expert Knowledge</h3>
+                    <p>Backed by research from IRRI and PhilRice with comprehensive treatment guides.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Detection Section -->
+    <section id="detection" class="detection-section">
+        <div class="detection-container">
+            <div class="section-header">
+                <div class="section-badge">Disease Detection</div>
+                <h2 class="section-title">Upload Your Rice Plant Image</h2>
+                <p class="section-description">
+                    Simply upload an image of your rice plant and get instant disease analysis with treatment recommendations.
+                </p>
+            </div>
+            
+            <div class="upload-wrapper">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <div class="upload-icon">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 15L12 9M12 9L15 12M12 9L9 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M2 13C2 13.6566 2.25866 14.2468 2.68862 14.6644C3.11858 15.082 3.70098 15.2904 4.35563 15.2904C4.88367 15.2904 5.36234 15.1109 5.74762 14.8084M22 13C22 13.6566 21.7413 14.2468 21.3114 14.6644C20.8814 15.082 20.299 15.2904 19.6444 15.2904C19.1163 15.2904 18.6377 15.1109 18.2524 14.8084M9 20H15C16.1046 20 17 19.1046 17 18V16M7 16V18C7 19.1046 7.89543 20 9 20Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <h3 class="upload-title">Drop your image here</h3>
+                        <p class="upload-subtitle">or <span class="browse-link">click to browse</span></p>
+                        <div class="upload-formats">JPG, PNG, WEBP up to 10MB</div>
+                        <input type="file" id="fileInput" accept="image/*" hidden>
+                    </div>
+                </div>
+                
+                <div class="loading-section" id="loadingSection" style="display: none;">
+                    <div class="loading-content">
+                        <div class="spinner"></div>
+                        <h3>Analyzing Your Image</h3>
+                        <p>Our AI is processing your rice plant image...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="resultsSection" class="results-section" style="display: none;">
+        <div class="results-container">
+            <div class="section-header">
+                <div class="section-badge">Analysis Results</div>
+                <h2 class="section-title">Disease Detection Complete</h2>
+            </div>
+            
+            <!-- Image Comparison -->
+            <div class="image-comparison">
+                <div class="image-card">
+                    <div class="image-header">
+                        <h3>Original Image</h3>
+                        <div class="image-badge">Uploaded</div>
+                    </div>
+                    <div class="image-wrapper">
+                        <canvas id="imageCanvas"></canvas>
+                    </div>
+                </div>
+                <div class="image-card">
+                    <div class="image-header">
+                        <h3>Detection Results</h3>
+                        <div class="image-badge success">Analyzed</div>
+                    </div>
+                    <div class="image-wrapper">
+                        <canvas id="detectionCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Detection Results -->
+            <div class="results-content">
+                <div class="results" id="results"></div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <button id="resetBtn" class="primary-button">
+                    <span class="button-icon">🔄</span>
+                    Analyze New Image
+                </button>
+                <button id="exportBtn" class="secondary-button">
+                    <span class="button-icon">�</span>
+                    Export Image with Detections
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script src="yolo-detector.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
