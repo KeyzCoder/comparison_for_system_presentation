@@ -1,3 +1,33 @@
+/* Accent colors for model result boxes */
+.image-box.base {
+    border: 2px solid #2563eb;
+    box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+    background: #e0f2fe;
+}
+.image-box.enhanced {
+    border: 2px solid #059669;
+    box-shadow: 0 2px 12px rgba(5,150,105,0.08);
+    background: #e8f5e9;
+}
+/* Model Badge Styling */
+.model-badge {
+    display: inline-block;
+    background: #e0f2fe;
+    color: #2563eb;
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 6px 16px;
+    border-radius: 16px;
+    margin-top: 8px;
+    margin-bottom: 4px;
+    box-shadow: 0 2px 8px rgba(37,99,235,0.08);
+    letter-spacing: 0.5px;
+}
+.model-badge.enhanced {
+    background: #e8f5e9;
+    color: #059669;
+    border: 1px solid #059669;
+}
 /* Reset and Base Styles */
 * {
     margin: 0;

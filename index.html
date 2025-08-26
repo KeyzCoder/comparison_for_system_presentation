@@ -142,8 +142,16 @@
                 <div class="loading-section" id="loadingSection" style="display: none;">
                     <div class="loading-content">
                         <div class="spinner"></div>
-                        <h3>Analyzing Your Image</h3>
-                        <p>Our AI is processing your rice plant image...</p>
+                        <h3 id="loadingTitle">Analyzing Your Image</h3>
+                        <p id="loadingStatus">Our AI is processing your rice plant image...</p>
+                        <div class="progress-container" style="margin-top:20px;">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                            </div>
+                            <div class="progress-text">
+                                <span id="progressPercent">0%</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -160,22 +168,20 @@
             
             <!-- Image Comparison -->
             <div class="image-comparison">
-                <div class="image-card">
+                <div class="image-card image-box base">
                     <div class="image-header">
-                        <h3>Original Image</h3>
-                        <div class="image-badge">Uploaded</div>
+                        <h3>Base Model Results</h3>
                     </div>
                     <div class="image-wrapper">
-                        <canvas id="imageCanvas"></canvas>
+                        <canvas id="baseDetectionCanvas"></canvas>
                     </div>
                 </div>
-                <div class="image-card">
+                <div class="image-card image-box enhanced">
                     <div class="image-header">
-                        <h3>Detection Results</h3>
-                        <div class="image-badge success">Analyzed</div>
+                        <h3>Enhanced Model Results</h3>
                     </div>
                     <div class="image-wrapper">
-                        <canvas id="detectionCanvas"></canvas>
+                        <canvas id="enhancedDetectionCanvas"></canvas>
                     </div>
                 </div>
             </div>

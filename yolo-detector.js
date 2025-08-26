@@ -1,18 +1,20 @@
 class YOLODetector {
     constructor() {
-        this.session = null;
+        // Sessions for both models
+        this.baseSession = null;
+        this.enhancedSession = null;
         this.inputName = '';
         this.outputNames = [];
         this.inputShape = [1, 3, 640, 640]; // Default YOLO input shape
         this.debugMode = true; // Enable debugging for YOLOv8
-        
+
         // Rice Plant Disease Classes
         this.classNames = [
             'Bacterial_Leaf_Blight',
             'Leaf_Blast', 
             'Tungro'
         ];
-        
+
         // Colors for each disease class
         this.classColors = [
             '#FF6B6B', // Red for Bacterial_Leaf_Blight
@@ -21,33 +23,38 @@ class YOLODetector {
         ];
     }
 
-    async loadModel() {
+    /**
+     * Loads both base and enhanced ONNX models for rice disease detection.
+     */
+    async loadModels() {
         try {
-            console.log('Loading ONNX model...');
-            
-            // Configure ONNX Runtime
+            console.log('Loading ONNX models for comparison...');
             ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/';
-            
-            this.session = await ort.InferenceSession.create('./weights/best.onnx', {
+
+            // Load base model
+            this.baseSession = await ort.InferenceSession.create('./weights/100_base_yolov8.onnx', {
                 executionProviders: ['wasm']
             });
-            
-            console.log('Model loaded successfully');
-            
-            // Get input and output information
-            this.inputName = this.session.inputNames[0];
-            this.outputNames = this.session.outputNames;
-            
-            console.log('Input name:', this.inputName);
-            console.log('Output names:', this.outputNames);
-            
+            // Load enhanced model
+            this.enhancedSession = await ort.InferenceSession.create('./weights/300_enhanced.onnx', {
+                executionProviders: ['wasm']
+            });
+
+            // Use base model for input/output info
+            this.inputName = this.baseSession.inputNames[0];
+            this.outputNames = this.baseSession.outputNames;
+
+            console.log('Base and enhanced models loaded successfully');
             return true;
         } catch (error) {
-            console.error('Error loading model:', error);
-            throw new Error(`Failed to load model: ${error.message}`);
+            console.error('Error loading models:', error);
+            throw new Error(`Failed to load models: ${error.message}`);
         }
     }
 
+    /**
+     * Preprocesses the input image: resizes, pads, and converts to normalized tensor for model input.
+     */
     preprocessImage(imageElement) {
         // Create canvas for preprocessing
         const canvas = document.createElement('canvas');
@@ -99,62 +106,72 @@ class YOLODetector {
         };
     }
 
-    async detect(imageElement) {
-        if (!this.session) {
-            throw new Error('Model not loaded. Call loadModel() first.');
+    /**
+     * Runs inference on both models and returns their detection results for the given image.
+     */
+    async detectBoth(imageElement) {
+        if (!this.baseSession || !this.enhancedSession) {
+            throw new Error('Models not loaded. Call loadModels() first.');
         }
 
         try {
             console.log('Preprocessing image...');
             const preprocessed = this.preprocessImage(imageElement);
-            
-            // Create input tensor
             const inputTensor = new ort.Tensor('float32', preprocessed.data, this.inputShape);
-            
-            console.log('Input tensor shape:', this.inputShape);
-            console.log('Running inference...');
             const feeds = {};
             feeds[this.inputName] = inputTensor;
-            
-            const results = await this.session.run(feeds);
-            console.log('Inference complete');
-            
-            // Log output info for debugging
-            const outputTensor = results[this.outputNames[0]];
-            console.log('Output tensor shape:', outputTensor.dims);
-            console.log('Output tensor size:', outputTensor.data.length);
-            
-            // Process results based on YOLOv8 output format
-            let outputData = outputTensor.data;
-            
-            // YOLOv8 outputs are often transposed, check if we need to reshape
-            if (outputTensor.dims.length === 3) {
-                // Shape is likely [batch, boxes, features] or [batch, features, boxes]
-                const [batch, dim1, dim2] = outputTensor.dims;
-                console.log(`Output dimensions: batch=${batch}, dim1=${dim1}, dim2=${dim2}`);
-                
-                // If features are in dim1 (like [1, 7, 8400]), transpose to [1, 8400, 7]
+
+            // Run base model
+            console.log('Running base model inference...');
+            const baseResults = await this.baseSession.run(feeds);
+            const baseOutputTensor = baseResults[this.outputNames[0]];
+            let baseOutputData = baseOutputTensor.data;
+            if (baseOutputTensor.dims.length === 3) {
+                const [batch, dim1, dim2] = baseOutputTensor.dims;
                 if (dim1 === (4 + this.classNames.length) && dim2 > dim1) {
-                    console.log('Transposing output tensor...');
-                    outputData = this.transposeOutput(outputData, dim1, dim2);
+                    baseOutputData = this.transposeOutput(baseOutputData, dim1, dim2);
                 }
             }
-            
-            const detections = this.processDetections(
-                outputData, 
-                preprocessed.originalWidth, 
+            const baseDetections = this.processDetections(
+                baseOutputData,
+                preprocessed.originalWidth,
                 preprocessed.originalHeight,
                 preprocessed.scaledWidth,
                 preprocessed.scaledHeight
             );
-            
-            return detections;
+
+            // Run enhanced model
+            console.log('Running enhanced model inference...');
+            const enhancedResults = await this.enhancedSession.run(feeds);
+            const enhancedOutputTensor = enhancedResults[this.outputNames[0]];
+            let enhancedOutputData = enhancedOutputTensor.data;
+            if (enhancedOutputTensor.dims.length === 3) {
+                const [batch, dim1, dim2] = enhancedOutputTensor.dims;
+                if (dim1 === (4 + this.classNames.length) && dim2 > dim1) {
+                    enhancedOutputData = this.transposeOutput(enhancedOutputData, dim1, dim2);
+                }
+            }
+            const enhancedDetections = this.processDetections(
+                enhancedOutputData,
+                preprocessed.originalWidth,
+                preprocessed.originalHeight,
+                preprocessed.scaledWidth,
+                preprocessed.scaledHeight
+            );
+
+            return {
+                base: baseDetections,
+                enhanced: enhancedDetections
+            };
         } catch (error) {
             console.error('Detection error:', error);
             throw new Error(`Detection failed: ${error.message}`);
         }
     }
 
+    /**
+     * Transposes model output from [rows, cols] to [cols, rows] format if needed.
+     */
     transposeOutput(data, rows, cols) {
         // Transpose from [rows, cols] to [cols, rows]
         const transposed = new Float32Array(data.length);
@@ -166,6 +183,9 @@ class YOLODetector {
         return transposed;
     }
 
+    /**
+     * Converts raw model output into detection objects with bounding boxes, class, and confidence.
+     */
     processDetections(output, originalWidth, originalHeight, scaledWidth, scaledHeight) {
         const detections = [];
         
@@ -232,6 +252,9 @@ class YOLODetector {
         return this.applyNMS(detections, 0.4);
     }
 
+    /**
+     * Applies Non-Maximum Suppression to filter overlapping detections by IoU threshold.
+     */
     applyNMS(detections, iouThreshold) {
         // Sort by confidence
         detections.sort((a, b) => b.confidence - a.confidence);
@@ -260,6 +283,9 @@ class YOLODetector {
         return results;
     }
 
+    /**
+     * Calculates Intersection over Union (IoU) between two bounding boxes.
+     */
     calculateIoU(box1, box2) {
         const x1 = Math.max(box1.x1, box2.x1);
         const y1 = Math.max(box1.y1, box2.y1);
@@ -276,37 +302,46 @@ class YOLODetector {
         return intersection / union;
     }
 
-    drawDetections(canvas, detections, imageWidth, imageHeight) {
+    /**
+     * Draws the image and detection bounding boxes with labels on the given canvas.
+     */
+    drawDetections(canvas, detections, canvasWidth, canvasHeight, imageElement = null, originalWidth = null, originalHeight = null) {
         const ctx = canvas.getContext('2d');
-        
-        // Set canvas size to match image
-        canvas.width = imageWidth;
-        canvas.height = imageHeight;
-        
-        // Clear canvas
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
+
+        // Draw image first if provided
+        if (imageElement) {
+            ctx.drawImage(imageElement, 0, 0, canvasWidth, canvasHeight);
+        }
+
+        // Calculate scaling if original size is provided
+        let scaleX = 1, scaleY = 1;
+        if (originalWidth && originalHeight) {
+            scaleX = canvasWidth / originalWidth;
+            scaleY = canvasHeight / originalHeight;
+        }
+
         // Draw detections
         detections.forEach((detection, index) => {
             const { x1, y1, x2, y2, confidence, className, color } = detection;
-            
-            // Draw bounding box
+            // Scale coordinates
+            const sx1 = x1 * scaleX;
+            const sy1 = y1 * scaleY;
+            const sx2 = x2 * scaleX;
+            const sy2 = y2 * scaleY;
             ctx.strokeStyle = color;
             ctx.lineWidth = 3;
-            ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-            
-            // Draw label background
+            ctx.strokeRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
             const label = `${className} ${(confidence * 100).toFixed(1)}%`;
             ctx.font = '16px Arial';
             const textWidth = ctx.measureText(label).width;
             const textHeight = 20;
-            
             ctx.fillStyle = color;
-            ctx.fillRect(x1, y1 - textHeight - 5, textWidth + 10, textHeight + 5);
-            
-            // Draw label text
+            ctx.fillRect(sx1, sy1 - textHeight - 5, textWidth + 10, textHeight + 5);
             ctx.fillStyle = 'white';
-            ctx.fillText(label, x1 + 5, y1 - 8);
+            ctx.fillText(label, sx1 + 5, sy1 - 8);
         });
     }
 }

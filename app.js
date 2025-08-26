@@ -14,13 +14,14 @@ class YOLOInterface {
         this.fileInput = document.getElementById('fileInput');
         this.loadingSection = document.getElementById('loadingSection');
         this.resultsSection = document.getElementById('resultsSection');
-        this.imageCanvas = document.getElementById('imageCanvas');
-        this.detectionCanvas = document.getElementById('detectionCanvas');
+    // Removed imageCanvas reference
+        this.baseDetectionCanvas = document.getElementById('baseDetectionCanvas');
+        this.enhancedDetectionCanvas = document.getElementById('enhancedDetectionCanvas');
         this.results = document.getElementById('results');
         this.resetBtn = document.getElementById('resetBtn');
         this.exportBtn = document.getElementById('exportBtn');
         this.quickStartBtn = document.getElementById('quickStartBtn');
-        
+
         // Progress bar elements
         this.progressFill = document.getElementById('progressFill');
         this.progressPercent = document.getElementById('progressPercent');
@@ -30,15 +31,15 @@ class YOLOInterface {
         this.step2 = document.getElementById('step2');
         this.step3 = document.getElementById('step3');
         this.step4 = document.getElementById('step4');
-        
+
         // Check if all elements are found
         const elements = {
             uploadArea: this.uploadArea,
             fileInput: this.fileInput,
             loadingSection: this.loadingSection,
             resultsSection: this.resultsSection,
-            imageCanvas: this.imageCanvas,
-            detectionCanvas: this.detectionCanvas,
+            baseDetectionCanvas: this.baseDetectionCanvas,
+            enhancedDetectionCanvas: this.enhancedDetectionCanvas,
             results: this.results,
             resetBtn: this.resetBtn,
             exportBtn: this.exportBtn,
@@ -48,7 +49,7 @@ class YOLOInterface {
             loadingTitle: this.loadingTitle,
             loadingStatus: this.loadingStatus
         };
-        
+
         const missingElements = Object.entries(elements).filter(([name, element]) => !element);
         if (missingElements.length > 0) {
             console.error('Missing elements:', missingElements.map(([name]) => name));
@@ -121,7 +122,7 @@ class YOLOInterface {
 
     async loadModel() {
         try {
-            await this.detector.loadModel();
+            await this.detector.loadModels();
             this.isModelLoaded = true;
             console.log('Model loaded successfully');
         } catch (error) {
@@ -152,46 +153,13 @@ class YOLOInterface {
         const img = new Image();
         img.onload = () => {
             this.currentImage = img;
-            this.displayImage(img);
+            // Removed displayImage(img); as imageCanvas is not used
             this.processImage(img);
         };
         img.src = imageSrc;
     }
 
-    displayImage(img) {
-        // Reset and show loading section
-        this.resetProgress();
-        this.loadingSection.style.display = 'block';
-        
-        // Scroll to loading section
-        this.loadingSection.scrollIntoView({ behavior: 'smooth' });
-
-        // Start progress - Step 1: Processing Image
-        this.updateProgress(25, 'Processing Image', 'Preparing image for analysis...', 1);
-
-        // Set up image canvas
-        const ctx = this.imageCanvas.getContext('2d');
-        
-        // Calculate display size while maintaining aspect ratio
-        const maxWidth = 400;
-        const maxHeight = 300;
-        
-        let { width, height } = this.calculateDisplaySize(
-            img.naturalWidth, 
-            img.naturalHeight, 
-            maxWidth, 
-            maxHeight
-        );
-
-        // Set canvas size
-        this.imageCanvas.width = width;
-        this.imageCanvas.height = height;
-        this.detectionCanvas.width = width;
-        this.detectionCanvas.height = height;
-
-        // Draw image
-        ctx.drawImage(img, 0, 0, width, height);
-    }
+    // Removed displayImage method as imageCanvas is not used
 
     calculateDisplaySize(originalWidth, originalHeight, maxWidth, maxHeight) {
         const aspectRatio = originalWidth / originalHeight;
@@ -256,37 +224,36 @@ class YOLOInterface {
 
     async processImage(img) {
         try {
+            // Show loading section before analysis
+            this.loadingSection.style.display = 'block';
+            this.resultsSection.style.display = 'none';
+
             // Step 2: AI Analysis
-            this.updateProgress(50, 'AI Analysis', 'Loading AI model...', 2);
-            
-            // Add a small delay to show the progress
+            this.updateProgress(50, 'AI Analysis', 'Loading AI models...', 2);
             await new Promise(resolve => setTimeout(resolve, 500));
-            
+
             // Step 3: Detecting Diseases
             this.updateProgress(75, 'Detecting Diseases', 'Analyzing image for diseases...', 3);
-            
-            // Run detection
-            const detections = await this.detector.detect(img);
-            
+
+            // Run both models
+            const results = await this.detector.detectBoth(img);
+
             // Step 4: Generating Results
             this.updateProgress(100, 'Generating Results', 'Preparing detection results...', 4);
-            
-            // Add a small delay to show completion
             await new Promise(resolve => setTimeout(resolve, 500));
-            
+
             // Hide loading and show results
             this.loadingSection.style.display = 'none';
             this.resultsSection.style.display = 'block';
-            
-            // Scroll to results
             this.resultsSection.scrollIntoView({ behavior: 'smooth' });
-            
-            // Display results
-            this.displayResults(detections);
-            
-            // Always draw the detection canvas (with or without detections)
-            this.drawDetections(detections, img);
-            
+
+            // Display side-by-side results
+            this.displayComparisonResults(results.base, results.enhanced);
+
+            // Draw base model detections (optionally add enhanced canvas)
+            const originalWidth = img.naturalWidth;
+            const originalHeight = img.naturalHeight;
+            this.drawComparisonDetections(results.base, results.enhanced, img, originalWidth, originalHeight);
         } catch (error) {
             this.loadingSection.style.display = 'none';
             this.showMessage(`❌ Detection error: ${error.message}`, 'error');
@@ -294,109 +261,47 @@ class YOLOInterface {
         }
     }
 
-    displayResults(detections) {
-        if (detections.length === 0) {
-            this.results.innerHTML = `
-                <div class="success">
-                    <h4>✅ No diseases detected</h4>
-                    <p>Great news! No rice plant diseases were detected in this image. The plant appears healthy.</p>
-                </div>
-            `;
-            return;
+    displayComparisonResults(baseDetections, enhancedDetections) {
+        let html = `<div class="image-comparison">
+            <div class="image-box">
+                <h3>Base Model</h3>`;
+        if (baseDetections.length === 0) {
+            html += `<div class="success"><h4>✅ No diseases detected</h4><p>No rice plant diseases detected by the base model.</p></div>`;
+        } else {
+            html += `<ul>`;
+            baseDetections.forEach(det => {
+                html += `<li><strong>${det.className.replace(/_/g, ' ')}</strong> - <span class="confidence">${(det.confidence * 100).toFixed(1)}%</span> [${det.x1.toFixed(0)}, ${det.y1.toFixed(0)}, ${det.x2.toFixed(0)}, ${det.y2.toFixed(0)}]</li>`;
+            });
+            html += `</ul>`;
         }
-
-        // Group detections by disease class
-        const groupedDetections = {};
-        detections.forEach(detection => {
-            if (!groupedDetections[detection.className]) {
-                groupedDetections[detection.className] = [];
-            }
-            groupedDetections[detection.className].push(detection);
-        });
-
-        // Create results HTML with better organization
-        let html = `
-            <div class="success">
-                <h4>🔬 Disease Analysis Complete</h4>
-                <p>Detected ${detections.length} disease instance(s) of ${Object.keys(groupedDetections).length} type(s)</p>
-            </div>
-            
-            <div class="disease-summary">
-                <h3>📋 Disease Summary & Treatment Guide</h3>
-        `;
-
-        Object.keys(groupedDetections).forEach(diseaseName => {
-            const diseaseDetections = groupedDetections[diseaseName];
-            const avgConfidence = diseaseDetections.reduce((sum, d) => sum + d.confidence, 0) / diseaseDetections.length;
-            
-            // Add disease-specific information
-            let diseaseInfo = '';
-            switch(diseaseName) {
-                case 'Bacterial_Leaf_Blight':
-                    diseaseInfo = `
-                        <div class="disease-info">
-                            <p><strong>Treatment:</strong> Has no immediate cure, but some treatments can minimize its effects on rice plants. Chemical treatment with copper-based bactericides, such as copper hydroxide or copper oxychloride, are generally applied to inhibit the spread of bacteria.</p>
-                            <p><strong>Prevention:</strong> Use resistant varieties like PSB Rc82, NSIC Rc154, or IR24. Maintain field sanitation, clean water for irrigation, and insect control that can carry the disease. Prevent over-fertilization, particularly nitrogen.</p>
-                            <p><strong>Credits to Experts:</strong> IRRI, PhilRice, Niño-Liu, D. O., Ronald, P. C., & Bogdanove, A. J</p>
-                        </div>
-                    `;
-                    break;
-                case 'Leaf_Blast':
-                    diseaseInfo = `
-                        <div class="disease-info">
-                            <p><strong>Treatment:</strong> Spray fungicides like tricyclazole, azoxystrobin, or isoprothiolane at initial infection stages. Use foliar sprays whenever necessary, particularly when booting and flowering. Pull out infected leaves where possible.</p>
-                            <p><strong>Prevention:</strong> Use blast-resistant varieties such as NSIC Rc222, Rc216, or Rc160. Avoid excessive nitrogen fertilization, ensure good water management, and improve field drainage. Adopt crop rotation and clean plow-under residues.</p>
-                            <p><strong>Credits to Experts:</strong> IRRI, Ou, S. H. Cruz, C. V., & Valent, B.</p>
-                        </div>
-                    `;
-                    break;
-                case 'Tungro':
-                    diseaseInfo = `
-                        <div class="disease-info">
-                            <p><strong>Treatment:</strong> Utilize resistant rice varieties like IR64, Utri Merah, or Tn1. Treat with insecticides like imidacloprid, thiamethoxam, or buprofezin to manage the vector (green leafhoppers). Perform roguing or removal of infested plants to avoid further transmission.</p>
-                            <p><strong>Prevention:</strong> Practice synchronized planting in a community to interrupt the life cycle of the vector. Keep borders around fields weed-free to limit alternate hosts. Shun staggered planting which is a generator of continuous host plant availability.</p>
-                            <p><strong>Credits to Experts:</strong> International Rice Research Institute (IRRI). Philippine Rice Research Institute (PhilRice). Cabauatan, P. Q., Cabunagan, R. C., & Choi, I. R.</p>
-                        </div>
-                    `;
-                    break;
-            }
-            
-            html += `
-                <div class="detection-item main-disease">
-                    <div class="disease-header">
-                        <h4>🦠 ${diseaseName.replace(/_/g, ' ')}</h4>
-                        <p class="confidence">Found ${diseaseDetections.length} instance(s) - Avg. Confidence: ${(avgConfidence * 100).toFixed(1)}%</p>
-                    </div>
-                    ${diseaseInfo}
-                </div>
-            `;
-        });
-
-        html += '</div>';
-
-        // Add detailed detection locations in a separate section
-        html += `
-            <div class="detection-details">
-                <h3>📍 Detailed Detection Locations</h3>
-                <div class="location-grid">
-        `;
-        
-        detections.forEach((detection, index) => {
-            html += `
-                <div class="location-item">
-                    <h4>${detection.className.replace(/_/g, ' ')} #${index + 1}</h4>
-                    <p class="confidence">Confidence: ${(detection.confidence * 100).toFixed(1)}%</p>
-                    <p class="coordinates">
-                        Location: (${Math.round(detection.x1)}, ${Math.round(detection.y1)}) to 
-                        (${Math.round(detection.x2)}, ${Math.round(detection.y2)})
-                    </p>
-                </div>
-            `;
-        });
-
-        html += '</div></div>';
-
+        html += `</div>
+            <div class="image-box">
+                <h3>Enhanced Model</h3>`;
+        if (enhancedDetections.length === 0) {
+            html += `<div class="success"><h4>✅ No diseases detected</h4><p>No rice plant diseases detected by the enhanced model.</p></div>`;
+        } else {
+            html += `<ul>`;
+            enhancedDetections.forEach(det => {
+                html += `<li><strong>${det.className.replace(/_/g, ' ')}</strong> - <span class="confidence">${(det.confidence * 100).toFixed(1)}%</span> [${det.x1.toFixed(0)}, ${det.y1.toFixed(0)}, ${det.x2.toFixed(0)}, ${det.y2.toFixed(0)}]</li>`;
+            });
+            html += `</ul>`;
+        }
+        html += `</div></div>`;
         this.results.innerHTML = html;
+    }
+    drawComparisonDetections(baseDetections, enhancedDetections, img) {
+        // Set canvas sizes
+        const maxWidth = 400;
+        const maxHeight = 300;
+        let { width, height } = this.calculateDisplaySize(img.naturalWidth, img.naturalHeight, maxWidth, maxHeight);
+        const originalWidth = arguments[3] || img.naturalWidth;
+        const originalHeight = arguments[4] || img.naturalHeight;
+        if (this.baseDetectionCanvas) {
+            this.detector.drawDetections(this.baseDetectionCanvas, baseDetections, width, height, img, originalWidth, originalHeight);
+        }
+        if (this.enhancedDetectionCanvas) {
+            this.detector.drawDetections(this.enhancedDetectionCanvas, enhancedDetections, width, height, img, originalWidth, originalHeight);
+        }
     }
 
     drawDetections(detections, originalImage) {
@@ -484,35 +389,26 @@ class YOLOInterface {
     }
 
     exportDetectionImage() {
-        if (!this.currentImage || !this.detectionCanvas) {
+        if (!this.currentImage || (!this.baseDetectionCanvas && !this.enhancedDetectionCanvas)) {
             this.showMessage('No detection results to export. Please analyze an image first.', 'error');
             return;
         }
 
         try {
-            // Create a download link
+            // Export base model canvas by default
+            const canvasToExport = this.baseDetectionCanvas || this.enhancedDetectionCanvas;
             const link = document.createElement('a');
-            
-            // Convert canvas to blob and create download URL
-            this.detectionCanvas.toBlob((blob) => {
+            canvasToExport.toBlob((blob) => {
                 const url = URL.createObjectURL(blob);
                 link.href = url;
-                
-                // Generate filename with timestamp
                 const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
                 link.download = `rice_disease_detection_${timestamp}.png`;
-                
-                // Trigger download
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
-                
-                // Clean up the URL
                 URL.revokeObjectURL(url);
-                
                 this.showMessage('Detection image exported successfully!', 'success');
-            }, 'image/png', 0.95); // High quality PNG
-            
+            }, 'image/png', 0.95);
         } catch (error) {
             console.error('Export error:', error);
             this.showMessage('Failed to export image. Please try again.', 'error');
