@@ -265,27 +265,35 @@ class YOLOInterface {
         let html = `<div class="image-comparison">
             <div class="image-box">
                 <h3>Base Model</h3>`;
-        if (baseDetections.length === 0) {
-            html += `<div class="success"><h4>✅ No diseases detected</h4><p>No rice plant diseases detected by the base model.</p></div>`;
-        } else {
-            html += `<ul>`;
-            baseDetections.forEach(det => {
-                html += `<li><strong>${det.className.replace(/_/g, ' ')}</strong> - <span class="confidence">${(det.confidence * 100).toFixed(1)}%</span> [${det.x1.toFixed(0)}, ${det.y1.toFixed(0)}, ${det.x2.toFixed(0)}, ${det.y2.toFixed(0)}]</li>`;
-            });
-            html += `</ul>`;
-        }
+            if (baseDetections.length === 0) {
+                html += `<div class="success"><h4>✅ No diseases detected</h4><p>No rice plant diseases detected by the base model.</p></div>`;
+            } else {
+                html += `<div class="detection-cards">`;
+                baseDetections.forEach(det => {
+                    html += `<div class="detection-card">
+                        <div class="detection-label">${det.className.replace(/_/g, ' ')}</div>
+                        <div class="detection-confidence">Confidence: <span>${det.confidence.toFixed(3)}</span></div>
+                        <div class="detection-bbox">Box: <span>(${det.x1.toFixed(0)}, ${det.y1.toFixed(0)}, ${det.x2.toFixed(0)}, ${det.y2.toFixed(0)})</span></div>
+                    </div>`;
+                });
+                html += `</div>`;
+            }
         html += `</div>
             <div class="image-box">
                 <h3>Enhanced Model</h3>`;
-        if (enhancedDetections.length === 0) {
-            html += `<div class="success"><h4>✅ No diseases detected</h4><p>No rice plant diseases detected by the enhanced model.</p></div>`;
-        } else {
-            html += `<ul>`;
-            enhancedDetections.forEach(det => {
-                html += `<li><strong>${det.className.replace(/_/g, ' ')}</strong> - <span class="confidence">${(det.confidence * 100).toFixed(1)}%</span> [${det.x1.toFixed(0)}, ${det.y1.toFixed(0)}, ${det.x2.toFixed(0)}, ${det.y2.toFixed(0)}]</li>`;
-            });
-            html += `</ul>`;
-        }
+            if (enhancedDetections.length === 0) {
+                html += `<div class="success"><h4>✅ No diseases detected</h4><p>No rice plant diseases detected by the enhanced model.</p></div>`;
+            } else {
+                html += `<div class="detection-cards">`;
+                enhancedDetections.forEach(det => {
+                    html += `<div class="detection-card">
+                        <div class="detection-label">${det.className.replace(/_/g, ' ')}</div>
+                        <div class="detection-confidence">Confidence: <span>${det.confidence.toFixed(3)}</span></div>
+                        <div class="detection-bbox">Box: <span>(${det.x1.toFixed(0)}, ${det.y1.toFixed(0)}, ${det.x2.toFixed(0)}, ${det.y2.toFixed(0)})</span></div>
+                    </div>`;
+                });
+                html += `</div>`;
+            }
         html += `</div></div>`;
         this.results.innerHTML = html;
     }

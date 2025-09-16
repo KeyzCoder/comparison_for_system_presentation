@@ -32,11 +32,11 @@ class YOLODetector {
             ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/';
 
             // Load base model
-            this.baseSession = await ort.InferenceSession.create('./weights/100_base_yolov8.onnx', {
+            this.baseSession = await ort.InferenceSession.create('./weights/base_best.onnx', {
                 executionProviders: ['wasm']
             });
             // Load enhanced model
-            this.enhancedSession = await ort.InferenceSession.create('./weights/300_enhanced.onnx', {
+            this.enhancedSession = await ort.InferenceSession.create('./weights/enhanced_best.onnx', {
                 executionProviders: ['wasm']
             });
 
@@ -137,7 +137,9 @@ class YOLODetector {
                 preprocessed.originalWidth,
                 preprocessed.originalHeight,
                 preprocessed.scaledWidth,
-                preprocessed.scaledHeight
+                preprocessed.scaledHeight,
+                0.25, // Base model confidence threshold
+                0.7   // Base model IoU threshold
             );
 
             // Run enhanced model
@@ -156,7 +158,9 @@ class YOLODetector {
                 preprocessed.originalWidth,
                 preprocessed.originalHeight,
                 preprocessed.scaledWidth,
-                preprocessed.scaledHeight
+                preprocessed.scaledHeight,
+                0.25, // Enhanced model confidence threshold
+                0.65  // Enhanced model IoU threshold
             );
 
             return {
@@ -186,7 +190,7 @@ class YOLODetector {
     /**
      * Converts raw model output into detection objects with bounding boxes, class, and confidence.
      */
-    processDetections(output, originalWidth, originalHeight, scaledWidth, scaledHeight) {
+    processDetections(output, originalWidth, originalHeight, scaledWidth, scaledHeight, confidenceThreshold = 0.40, iouThreshold = 0.4) {
         const detections = [];
         
         console.log('Output shape info:', {
@@ -223,7 +227,7 @@ class YOLODetector {
             const confidence = maxClassProb; // In YOLOv8, class prob is the confidence
             
             // Filter by confidence threshold
-            if (confidence > 0.25) { // Lower threshold for YOLOv8
+            if (confidence > confidenceThreshold) {
                 // Convert to corner coordinates and scale to original image
                 const scaleX = originalWidth / scaledWidth;
                 const scaleY = originalHeight / scaledHeight;
@@ -249,7 +253,7 @@ class YOLODetector {
         console.log(`Found ${detections.length} valid detections`);
         
         // Apply Non-Maximum Suppression
-        return this.applyNMS(detections, 0.4);
+        return this.applyNMS(detections, iouThreshold);
     }
 
     /**
