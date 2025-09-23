@@ -32,11 +32,11 @@ class YOLODetector {
             ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/';
 
             // Load base model
-            this.baseSession = await ort.InferenceSession.create('./weights/base_best.onnx', {
+            this.baseSession = await ort.InferenceSession.create('./weights/base.onnx', {
                 executionProviders: ['wasm']
             });
             // Load enhanced model
-            this.enhancedSession = await ort.InferenceSession.create('./weights/enhanced_best.onnx', {
+            this.enhancedSession = await ort.InferenceSession.create('./weights/enhanced.onnx', {
                 executionProviders: ['wasm']
             });
 

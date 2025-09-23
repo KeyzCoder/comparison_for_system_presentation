@@ -296,6 +296,52 @@ class YOLOInterface {
             }
         html += `</div></div>`;
         this.results.innerHTML = html;
+
+        // Disease info mapping
+        const diseaseInfoMap = {
+            'Tungro': {
+                treatment: 'Utilize resistant rice varieties like IR64, Utri Merah, or Tn1. Treat with insecticides like imidacloprid, thiamethoxam, or buprofezin to manage the vector (green leafhoppers). Perform roguing or removal of infested plants to avoid further transmission.',
+                prevention: 'Practice synchronized planting in a community to interrupt the life cycle of the vector. Keep borders around fields weed-free to limit alternate hosts. Shun staggered planting which is a generator of continuous host plant availability.',
+                credits: 'International Rice Research Institute (IRRI). Philippine Rice Research Institute (PhilRice). Cabauatan, P. Q., Cabunagan, R. C., & Choi, I. R.'
+            },
+            'Leaf Blast': {
+                treatment: 'Spray fungicides like tricyclazole, azoxystrobin, or isoprothiolane at initial infection stages. Use foliar sprays whenever necessary, particularly when booting and flowering. Pull out infected leaves where possible.',
+                prevention: 'Use blast-resistant varieties such as NSIC Rc222, Rc216, or Rc160. Avoid excessive nitrogen fertilization, ensure good water management, and improve field drainage. Adopt crop rotation and clean plow-under residues.',
+                credits: 'IRRI, Ou, S.  H. Cruz, C. V., & Valent, B.'
+            },
+            'Bacterial Leaf Blight': {
+                treatment: 'Has no immediate cure, but some treatments can minimize its effects on rice plants. Chemical treatment with copper-based bactericides, such as copper hydroxide or copper oxychloride, are generally applied to inhibit the spread of bacteria.',
+                prevention: 'Use resistant varieties like PSB Rc82, NSIC Rc154, or IR24. Maintain field sanitation, clean water for irrigation, and insect control that can carry the disease. Prevent over-fertilization, particularly nitrogen.',
+                credits: 'IRRI, PhilRice, Niño-Liu, D. O., Ronald, P. C., & Bogdanove, A. J.'
+            }
+        };
+
+        // Collect detected diseases from both models
+        const detectedClasses = new Set();
+        baseDetections.forEach(det => detectedClasses.add(det.className.replace(/_/g, ' ')));
+        enhancedDetections.forEach(det => detectedClasses.add(det.className.replace(/_/g, ' ')));
+
+        let infoHtml = '';
+        detectedClasses.forEach(cls => {
+            if (diseaseInfoMap[cls]) {
+                const info = diseaseInfoMap[cls];
+                    infoHtml += `<div class="disease-info-card">
+                        <h3>${cls}</h3>
+                        <div class="info-section">
+                            <strong>Treatment</strong>
+                            <p>${info.treatment}</p>
+                        </div>
+                        <div class="info-section">
+                            <strong>Prevention</strong>
+                            <p>${info.prevention}</p>
+                        </div>
+                        <div class="credits">
+                            <strong>Credits to Experts:</strong> ${info.credits}
+                        </div>
+                    </div>`;
+            }
+        });
+        document.getElementById('diseaseInfo').innerHTML = infoHtml;
     }
     drawComparisonDetections(baseDetections, enhancedDetections, img) {
         // Set canvas sizes
