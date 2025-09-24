@@ -160,7 +160,7 @@ class YOLODetector {
                 preprocessed.scaledWidth,
                 preprocessed.scaledHeight,
                 0.25, // Enhanced model confidence threshold
-                0.65  // Enhanced model IoU threshold
+                0.7  // Enhanced model IoU threshold
             );
 
             return {

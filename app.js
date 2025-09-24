@@ -449,20 +449,29 @@ class YOLOInterface {
         }
 
         try {
-            // Export base model canvas by default
-            const canvasToExport = this.baseDetectionCanvas || this.enhancedDetectionCanvas;
-            const link = document.createElement('a');
-            canvasToExport.toBlob((blob) => {
-                const url = URL.createObjectURL(blob);
-                link.href = url;
-                const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-                link.download = `rice_disease_detection_${timestamp}.png`;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                URL.revokeObjectURL(url);
-                this.showMessage('Detection image exported successfully!', 'success');
-            }, 'image/png', 0.95);
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+            let exported = 0;
+            let total = 0;
+            const exportCanvas = (canvas, label) => {
+                if (!canvas) return;
+                total++;
+                canvas.toBlob((blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `rice_disease_detection_${label}_${timestamp}.png`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    exported++;
+                    if (exported === total) {
+                        this.showMessage('Both detection images exported successfully!', 'success');
+                    }
+                }, 'image/png', 0.95);
+            };
+            exportCanvas(this.baseDetectionCanvas, 'base');
+            exportCanvas(this.enhancedDetectionCanvas, 'enhanced');
         } catch (error) {
             console.error('Export error:', error);
             this.showMessage('Failed to export image. Please try again.', 'error');
